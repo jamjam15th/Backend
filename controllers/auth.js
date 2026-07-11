@@ -19,23 +19,15 @@ exports.register = async (req, res) => {
     }
 
     try {
-        const { name, email, password } = req.body;
-
-        // Check if the user with the given email already exists
-        const existingUser = await User.findOne({ where: { email } });
-        if (existingUser) {
-            return res.status(409).json({ 
-                status: 'error',
-                msg: 'User with this email already exists.',
-            });
-        }
+        const { firstName, lastName, email, password } = req.body;
 
         // Hash the password
         const hashedPassword = await bcrypt.hash(password, 12);
 
         // Create the new user in the database
         const user = await User.create({
-            name,
+            firstName,
+            lastName,
             email,
             password: hashedPassword,
         });
@@ -54,7 +46,8 @@ exports.register = async (req, res) => {
             msg: 'User created successfully.',
             user: {
                 id: user.id,
-                name: user.name,
+                firstName: user.firstName,
+                lastName: user.lastName,
                 email: user.email,
                 token,
             },
@@ -76,7 +69,7 @@ exports.login = async (req, res) => {
     if (!errors.isEmpty()) {
         return res.status(400).json({
             status: 'error',
-            msg: 'Validation error',
+            msg: 'Validation Error',
             errors: errors.array()
         });
     }
@@ -88,8 +81,8 @@ exports.login = async (req, res) => {
         if (!user || !(await bcrypt.compare(password, user.password))) {
             return res.status(401).json({
                 status: 'error',
-                msg: 'Invalid credentials',
-                errors: [{ msg: "Invalid credentials" }]
+                msg: 'Invalid Credentials',
+                errors: [{ msg: "Invalid Credentials" }]
             });
         }
 
@@ -106,7 +99,8 @@ exports.login = async (req, res) => {
             status: 'success',
             msg: 'Logged in successfully.',
             user: {
-                name: user.name,
+                firstName: user.firstName,
+                lastName: user.lastName,
                 email: user.email,
                 token
             }
@@ -123,6 +117,11 @@ exports.login = async (req, res) => {
 
 exports.dashboard = async (req, res) => {
     return res.status(200).json({
-        msg: "This is the Dashboard Page."
+        user: {
+            id: req.user.id,
+            firstName: req.user.firstName,
+            lastName: req.user.lastName,
+            email: req.user.email
+        }
     });
 };
